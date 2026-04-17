@@ -1,0 +1,8 @@
+{
+  "name": "Konnect CRM",
+  "description": "Modern corporate CRM and monitoring platform with high-contrast data visualizations and glassmorphism effects.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": []
+}

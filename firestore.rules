@@ -1,0 +1,195 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: employees
+    // Fields: id, name, role, email, phone, department, passwordHash, isActive
+    //
+    // Collection: leads
+    // Fields: id, clientName, email, phone, location, source, competitor, interestLevel, followUpDate, createdDate, updatedDate, closureDate, notes, status, contactHistory
+    //
+    // Collection: sites
+    // Fields: smeCode, clientName, address, ipAddress, plan, gstDetails, city, pincode, contactPerson, contactNumber
+    //
+    // Collection: invoices
+    // Fields: id, invoiceNumber, smeCode, clientName, billingAmount, paymentStatus, paymentDate, gstDetails, address
+    //
+    // Collection: tickets
+    // Fields: id, smeCode, clientName, clientContact, address, staticIp, priority, category, issue, status, assignedTo, createdAt, updatedAt, resolvedAt, closedAt, slaDeadline, faultFound, actionTaken, pulseStatusAtCreation
+    //
+    // Collection: enquiries
+    // Fields: id, buildingName, clientName, contact, pincode, requirement, location, photos, status, assignedPartner, smeCode, createdAt, updatedAt, feasibility
+    //
+    // Collection: installations
+    // Fields: id, smeCode, invoiceNumber, approvedDate, clientName, siteName, city, fullAddress, actualCompletionDate, installationStatus, siteStatus, priority, handling, clientItContact, ispProvider, operatorName, operatorContact, createdDate, updatedDate
+    //
+    // Collection: operators
+    // Fields: id, name, pincode, area, contact, techType
+    //
+    // Collection: cctv
+    // Fields: id, siteAllottedDate, state, installationStatus, billingStatus, storeId, storeName, storeAddress, mapCoordinates, itManager, localContact, casingAmount, camerasCount, technician, technicianContact, installationDate, remarks
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.role == 'ADMIN' ||
+          (request.auth.token.email == "skynetsolutions.bng@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isPM() {
+      return isAuthenticated() && get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.role == 'PM';
+    }
+
+    function isSupport() {
+      return isAuthenticated() && get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.role == 'SUPPORT';
+    }
+
+    function isSales() {
+      return isAuthenticated() && get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.role == 'SALES';
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string && (dateStr.matches("^\\d{4}-\\d{2}-\\d{2}$") || dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$"));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidEmployee(data) {
+      return hasRequiredFields(['id', 'name', 'role', 'email', 'isActive']) &&
+             data.id is string && data.name is string &&
+             data.role in ['ADMIN', 'PM', 'SUPPORT', 'SALES'] &&
+             isValidEmail(data.email) &&
+             data.isActive is bool;
+    }
+
+    function isValidLead(data) {
+      return hasRequiredFields(['id', 'clientName', 'status', 'createdDate']) &&
+             data.id is string && data.clientName is string &&
+             data.status in ['new', 'contacted', 'won', 'lost'] &&
+             isValidDateString(data.createdDate);
+    }
+
+    function isValidSite(data) {
+      return hasRequiredFields(['smeCode', 'clientName', 'ipAddress']) &&
+             data.smeCode is string && data.clientName is string && data.ipAddress is string;
+    }
+
+    function isValidTicket(data) {
+      return hasRequiredFields(['id', 'smeCode', 'priority', 'status', 'createdAt', 'slaDeadline']) &&
+             data.id is string && data.smeCode is string &&
+             data.priority in ['P1', 'P2', 'P3'] &&
+             data.status in ['open', 'resolved', 'closed'] &&
+             isValidDateString(data.createdAt) &&
+             isValidDateString(data.slaDeadline);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /employees/{employeeId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidEmployee(request.resource.data) && (isOwner(employeeId) || isAdmin());
+      allow update: if isAuthenticated() && isValidEmployee(request.resource.data) && (isAdmin() || (isOwner(employeeId) && request.resource.data.role == resource.data.role));
+      allow delete: if isAdmin();
+    }
+
+    match /leads/{leadId} {
+      allow read: if isAuthenticated() && (isAdmin() || isSales() || isPM());
+      allow create: if isAuthenticated() && (isAdmin() || isSales()) && isValidLead(request.resource.data);
+      allow update: if isAuthenticated() && (isAdmin() || isSales()) && isValidLead(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /sites/{smeCode} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (isAdmin() || isPM()) && isValidSite(request.resource.data);
+      allow update: if isAuthenticated() && (isAdmin() || isPM()) && isValidSite(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /invoices/{invoiceId} {
+      allow read: if isAuthenticated() && (isAdmin() || isPM());
+      allow create: if isAuthenticated() && (isAdmin() || isPM());
+      allow update: if isAuthenticated() && (isAdmin() || isPM());
+      allow delete: if isAdmin();
+    }
+
+    match /tickets/{ticketId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidTicket(request.resource.data);
+      allow update: if isAuthenticated() && isValidTicket(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /enquiries/{enquiryId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (isAdmin() || isSales() || isPM());
+      allow update: if isAuthenticated() && (isAdmin() || isSales() || isPM());
+      allow delete: if isAdmin();
+    }
+
+    match /installations/{installationId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (isAdmin() || isPM());
+      allow update: if isAuthenticated() && (isAdmin() || isPM());
+      allow delete: if isAdmin();
+    }
+
+    match /operators/{operatorId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (isAdmin() || isPM());
+      allow update: if isAuthenticated() && (isAdmin() || isPM());
+      allow delete: if isAdmin();
+    }
+
+    match /cctv/{cctvId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (isAdmin() || isPM() || isSupport());
+      allow update: if isAuthenticated() && (isAdmin() || isPM() || isSupport());
+      allow delete: if isAdmin();
+    }
+
+    match /vendors/{vendorId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (isAdmin() || isPM());
+      allow update: if isAuthenticated() && (isAdmin() || isPM());
+      allow delete: if isAdmin();
+    }
+
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}

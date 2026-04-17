@@ -1,0 +1,217 @@
+{
+  "entities": {
+    "Employee": {
+      "title": "Employee",
+      "description": "Internal staff member with role-based access.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["ADMIN", "PM", "SUPPORT", "SALES"] },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "department": { "type": "string" },
+        "passwordHash": { "type": "string" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["id", "name", "role", "email", "isActive"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Sales lead for the CRM pipeline.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "clientName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "location": { "type": "string" },
+        "source": { "type": "string" },
+        "competitor": { "type": "string" },
+        "interestLevel": { "type": "string", "enum": ["High", "Medium", "Low"] },
+        "followUpDate": { "type": "string", "format": "date-time" },
+        "createdDate": { "type": "string", "format": "date-time" },
+        "updatedDate": { "type": "string", "format": "date-time" },
+        "closureDate": { "type": "string", "format": "date-time" },
+        "notes": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string", "enum": ["new", "contacted", "won", "lost"] },
+        "contactHistory": { "type": "array", "items": { "$ref": "ContactLog" } }
+      },
+      "required": ["id", "clientName", "status", "createdDate"]
+    },
+    "ContactLog": {
+      "title": "ContactLog",
+      "description": "Log of communication with a lead.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["Email", "WhatsApp"] },
+        "subject": { "type": "string" },
+        "body": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["Sent", "Failed"] }
+      }
+    },
+    "MasterSite": {
+      "title": "MasterSite",
+      "description": "Central record of an installed and active site.",
+      "type": "object",
+      "properties": {
+        "smeCode": { "type": "string" },
+        "clientName": { "type": "string" },
+        "address": { "type": "string" },
+        "ipAddress": { "type": "string" },
+        "plan": { "type": "string" },
+        "gstDetails": { "type": "string" },
+        "city": { "type": "string" },
+        "pincode": { "type": "string" },
+        "contactPerson": { "type": "string" },
+        "contactNumber": { "type": "string" }
+      },
+      "required": ["smeCode", "clientName", "ipAddress"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Billing record linked to a site.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "smeCode": { "type": "string" },
+        "clientName": { "type": "string" },
+        "billingAmount": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["Paid", "Pending", "Overdue"] },
+        "paymentDate": { "type": "string", "format": "date-time" },
+        "gstDetails": { "type": "string" },
+        "address": { "type": "string" }
+      },
+      "required": ["id", "invoiceNumber", "smeCode", "billingAmount", "paymentStatus"]
+    },
+    "Ticket": {
+      "title": "Ticket",
+      "description": "Service ticket for network issues.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "smeCode": { "type": "string" },
+        "clientName": { "type": "string" },
+        "clientContact": { "type": "string" },
+        "address": { "type": "string" },
+        "staticIp": { "type": "string" },
+        "priority": { "type": "string", "enum": ["P1", "P2", "P3"] },
+        "category": { "type": "string" },
+        "issue": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "resolved", "closed"] },
+        "assignedTo": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "resolvedAt": { "type": "string", "format": "date-time" },
+        "closedAt": { "type": "string", "format": "date-time" },
+        "slaDeadline": { "type": "string", "format": "date-time" },
+        "faultFound": { "type": "string" },
+        "actionTaken": { "type": "string" },
+        "pulseStatusAtCreation": { "type": "string", "enum": ["Online", "Offline"] }
+      },
+      "required": ["id", "smeCode", "priority", "status", "createdAt", "slaDeadline"]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "New project enquiry or feasibility request.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "buildingName": { "type": "string" },
+        "clientName": { "type": "string" },
+        "contact": { "type": "string" },
+        "pincode": { "type": "string" },
+        "requirement": { "type": "string" },
+        "location": { "type": "string" },
+        "photos": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string", "enum": ["enquiry", "feasibility", "approval", "installation", "active"] },
+        "assignedPartner": { "type": "string" },
+        "smeCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "feasibility": { "type": "object" }
+      },
+      "required": ["id", "clientName", "pincode", "status", "createdAt"]
+    },
+    "Installation": {
+      "title": "Installation",
+      "description": "Installation job record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "smeCode": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "approvedDate": { "type": "string", "format": "date-time" },
+        "clientName": { "type": "string" },
+        "siteName": { "type": "string" },
+        "city": { "type": "string" },
+        "fullAddress": { "type": "string" },
+        "actualCompletionDate": { "type": "string", "format": "date-time" },
+        "installationStatus": { "type": "string", "enum": ["Pending", "In Progress", "Testing", "Completed"] },
+        "siteStatus": { "type": "string", "enum": ["Active", "On Hold", "Cancelled"] },
+        "priority": { "type": "string", "enum": ["High", "Medium", "Low"] },
+        "handling": { "type": "string" },
+        "clientItContact": { "type": "string" },
+        "ispProvider": { "type": "string" },
+        "operatorName": { "type": "string" },
+        "operatorContact": { "type": "string" },
+        "createdDate": { "type": "string", "format": "date-time" },
+        "updatedDate": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "smeCode", "installationStatus", "siteStatus", "createdDate"]
+    },
+    "Operator": {
+      "title": "Operator",
+      "description": "ISP or local partner record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "pincode": { "type": "string" },
+        "area": { "type": "string" },
+        "contact": { "type": "string" },
+        "techType": { "type": "string", "enum": ["Fiber", "RF", "Leased Line"] }
+      },
+      "required": ["id", "name", "pincode"]
+    },
+    "CCTV": {
+      "title": "CCTV",
+      "description": "CCTV installation record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "siteAllottedDate": { "type": "string", "format": "date-time" },
+        "state": { "type": "string" },
+        "installationStatus": { "type": "string", "enum": ["Pending", "In Progress", "Completed"] },
+        "billingStatus": { "type": "string", "enum": ["Pending", "Active", "On Hold"] },
+        "storeId": { "type": "string" },
+        "storeName": { "type": "string" },
+        "storeAddress": { "type": "string" },
+        "mapCoordinates": { "type": "string" },
+        "itManager": { "type": "string" },
+        "localContact": { "type": "string" },
+        "casingAmount": { "type": "number" },
+        "camerasCount": { "type": "number" },
+        "technician": { "type": "string" },
+        "technicianContact": { "type": "string" },
+        "installationDate": { "type": "string", "format": "date-time" },
+        "remarks": { "type": "string" }
+      },
+      "required": ["id", "storeId", "installationStatus", "billingStatus"]
+    }
+  },
+  "firestore": {
+    "/employees/{employeeId}": { "schema": "Employee", "description": "Employee profiles." },
+    "/leads/{leadId}": { "schema": "Lead", "description": "Sales leads." },
+    "/sites/{smeCode}": { "schema": "MasterSite", "description": "Master site records." },
+    "/invoices/{invoiceId}": { "schema": "Invoice", "description": "Billing records." },
+    "/tickets/{ticketId}": { "schema": "Ticket", "description": "Service tickets." },
+    "/enquiries/{enquiryId}": { "schema": "Enquiry", "description": "Project enquiries." },
+    "/installations/{installationId}": { "schema": "Installation", "description": "Installation jobs." },
+    "/operators/{operatorId}": { "schema": "Operator", "description": "ISP partners." },
+    "/cctv/{cctvId}": { "schema": "CCTV", "description": "CCTV records." }
+  }
+}
